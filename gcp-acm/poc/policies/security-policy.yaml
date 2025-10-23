@@ -1,0 +1,19 @@
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: poc-app-authz
+  namespace: poc-app
+spec:
+  rules:
+  - from:
+    - source:
+        namespaces: ["poc-gateway", "istio-system"]
+---
+apiVersion: security.istio.io/v1beta1
+kind: PeerAuthentication
+metadata:
+  name: poc-app-peer-auth
+  namespace: poc-app
+spec:
+  mtls:
+    mode: STRICT

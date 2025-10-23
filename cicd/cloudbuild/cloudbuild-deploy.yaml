@@ -1,0 +1,61 @@
+steps:
+# Build and push container image
+- name: 'gcr.io/cloud-builders/docker'
+  args: ['build', '-t', 'gcr.io/$PROJECT_ID/poc-app:$BUILD_ID', '.']
+  dir: 'sample-app'
+
+- name: 'gcr.io/cloud-builders/docker'
+  args: ['push', 'gcr.io/$PROJECT_ID/poc-app:$BUILD_ID']
+
+# Deploy to cluster 1
+- name: 'gcr.io/cloud-builders/gke-deploy'
+  args:
+  - run
+  - --filename=k8s/
+  - --image=gcr.io/$PROJECT_ID/poc-app:$BUILD_ID
+  - --cluster=poc-service-project-poc-gke-us-central1-01-poc
+  - --location=us-central1
+  - --project=poc-service-project
+  env:
+  - 'CLOUDSDK_COMPUTE_ZONE=us-central1'
+  - 'CLOUDSDK_CONTAINER_CLUSTER=poc-service-project-poc-gke-us-central1-01-poc'
+
+# Deploy to cluster 2 (canary)
+- name: 'gcr.io/cloud-builders/gke-deploy'
+  args:
+  - run
+  - --filename=k8s-cluster2/
+  - --image=gcr.io/$PROJECT_ID/poc-app:$BUILD_ID
+  - --cluster=poc-service-project-poc-gke-us-central1-01-cluster2
+  - --location=us-central1
+  - --project=poc-service-project
+  env:
+  - 'CLOUDSDK_COMPUTE_ZONE=us-central1'
+  - 'CLOUDSDK_CONTAINER_CLUSTER=poc-service-project-poc-gke-us-central1-01-cluster2'
+
+# Update NEG endpoints
+- name: 'gcr.io/cloud-builders/gcloud'
+  entrypoint: 'bash'
+  args:
+  - '-c'
+  - |
+    # Get ingress gateway IPs
+    CLUSTER1_IP=$(gcloud compute instances list --project=poc-service-project --filter="name~poc-nodepool AND zone:us-central1-a" --format="value(networkInterfaces[0].networkIP)" | head -1)
+    CLUSTER2_IP=$(gcloud compute instances list --project=poc-service-project --filter="name~poc-nodepool-cluster2 AND zone:us-central1-b" --format="value(networkInterfaces[0].networkIP)" | head -1)
+    
+    # Update NEG endpoints
+    gcloud compute network-endpoint-groups update poc-cluster1-neg \
+      --zone=us-central1-a \
+      --project=poc-service-project \
+      --add-endpoint=instance=CLUSTER1_IP,port=80
+      
+    gcloud compute network-endpoint-groups update poc-cluster2-neg \
+      --zone=us-central1-b \
+      --project=poc-service-project \
+      --add-endpoint=instance=CLUSTER2_IP,port=80
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+  machineType: 'E2_HIGHCPU_8'
+
+timeout: '1200s'

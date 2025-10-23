@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: poc-app
+  labels:
+    istio-injection: enabled
+    name: poc-app
+---
+apiVersion: networking.istio.io/v1beta1
+kind: Sidecar
+metadata:
+  name: default
+  namespace: poc-app
+spec:
+  egress:
+  - hosts:
+    - "./*"
+    - "istio-system/*"
+    - "poc-gateway/*"

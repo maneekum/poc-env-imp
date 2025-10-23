@@ -1,0 +1,3 @@
+resources:
+- poc-app-namespace.yaml
+- poc-gateway-namespace.yaml

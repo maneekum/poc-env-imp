@@ -1,0 +1,3 @@
+resources:
+- namespace-istio-system.yaml
+- configmap-istio.yaml

@@ -1,0 +1,44 @@
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: poc-app-destination
+  namespace: poc-app
+spec:
+  host: poc-app-service.poc-app.svc.cluster.local
+  subsets:
+  - name: v1
+    labels:
+      version: v1
+  - name: v2
+    labels:
+      version: v2
+---
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: poc-app-traffic-split
+  namespace: poc-gateway
+spec:
+  hosts:
+  - "poc-app.example.com"
+  gateways:
+  - poc-gateway/poc-gateway
+  http:
+  - match:
+    - headers:
+        canary:
+          exact: "true"
+    route:
+    - destination:
+        host: poc-app-service.poc-app.svc.cluster.local
+        subset: v2
+      weight: 100
+  - route:
+    - destination:
+        host: poc-app-service.poc-app.svc.cluster.local
+        subset: v1
+      weight: 90
+    - destination:
+        host: poc-app-service.poc-app.svc.cluster.local
+        subset: v2
+      weight: 10

@@ -1,0 +1,26 @@
+apiVersion: networking.istio.io/v1beta1
+kind: Gateway
+metadata:
+  name: poc-gateway
+  namespace: poc-gateway
+spec:
+  selector:
+    istio: ingressgateway-poc
+  servers:
+  - port:
+      number: 80
+      name: http
+      protocol: HTTP
+    hosts:
+    - "poc-app.example.com"  # Replace with your domain
+    tls:
+      httpsRedirect: true
+  - port:
+      number: 443
+      name: https
+      protocol: HTTPS
+    hosts:
+    - "poc-app.example.com"  # Replace with your domain
+    tls:
+      mode: SIMPLE
+      credentialName: poc-tls-secret
